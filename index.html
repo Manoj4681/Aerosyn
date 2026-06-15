@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Global weather, village geocoding, animated rain radar, and live natural disaster alerts.">
+    <title>AeroSyn - Live Weather & Hazard Tracker</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet Map CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- Chart.js for Animated Weather Trends -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Main Style Sheet -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="background-overlay" id="bg-overlay"></div>
+
+    <div class="dashboard-wrapper">
+        <!-- Main Top Bar / Header -->
+        <header class="top-header">
+            <div class="header-logo">
+                <span class="pulse-icon"></span>
+                <h1>Aero<span>Syn</span></h1>
+            </div>
+            
+            <div class="search-form">
+                <div class="search-input-wrapper">
+                    <svg class="search-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8" /><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35"/></svg>
+                    <input type="text" id="city-input" placeholder="Search any city, town, or village globally..." aria-label="Location Search">
+                </div>
+                <button id="search-btn">Search</button>
+            </div>
+            
+            <div class="share-box">
+                <button id="share-link-btn" class="secondary-btn" title="Copy shareable link to clipboard">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                    Share
+                </button>
+            </div>
+        </header>
+
+        <div class="error-container" id="error-message"></div>
+
+        <!-- Dashboard Content Grid -->
+        <div class="dashboard-grid">
+            
+            <!-- Column 1: Localized Weather Details (Left Panel) -->
+            <aside class="sidebar-panel">
+                
+                <!-- Recent Searches Box -->
+                <div class="panel-section recent-box" id="recent-box" style="display: none;">
+                    <div class="recent-title">Recent Searches:</div>
+                    <div class="recent-pills" id="recent-pills">
+                        <!-- Clickable pills injected dynamically -->
+                    </div>
+                </div>
+
+                <!-- Weather Details Container -->
+                <div class="panel-section" id="weather-details-section" style="display: none;">
+                    <div class="main-weather-card">
+                        <div class="weather-header">
+                            <div class="weather-large-icon" id="current-icon"></div>
+                            <div class="temp-display">
+                                <span id="current-temp">--</span><span class="unit">°C</span>
+                            </div>
+                        </div>
+                        <h2 id="display-city">City Name</h2>
+                        <div class="weather-sub" id="weather-desc">Cloudy</div>
+                    </div>
+
+                    <!-- Weather Parameters Grid -->
+                    <div class="weather-params">
+                        <div class="param-card">
+                            <div class="param-label">Feels Like</div>
+                            <div class="param-value" id="feels-like">-- °C</div>
+                        </div>
+                        <div class="param-card">
+                            <div class="param-label">Humidity</div>
+                            <div class="param-value" id="humidity">-- %</div>
+                        </div>
+                        <div class="param-card">
+                            <div class="param-label">Wind Speed</div>
+                            <div class="param-value" id="wind-speed">-- km/h</div>
+                        </div>
+                        <div class="param-card">
+                            <div class="param-label">UV Index</div>
+                            <div class="param-value" id="uv-index">--</div>
+                        </div>
+                    </div>
+
+                    <!-- 5-Day Forecast -->
+                    <h3 class="subsection-title">5-Day Forecast</h3>
+                    <div class="forecast-list" id="forecast-list" style="margin-bottom: 20px;">
+                        <!-- Daily items injected dynamically -->
+                    </div>
+
+                    <!-- Hourly Temperature Graph -->
+                    <h3 class="subsection-title">Hourly Temperature Trend</h3>
+                    <div class="chart-container" style="position: relative; height: 160px; width: 100%;">
+                        <canvas id="temp-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Initial Search Placeholder -->
+                <div class="search-placeholder-card" id="search-placeholder">
+                    <svg class="placeholder-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0z"></path></svg>
+                    <h4>Find Your Location</h4>
+                    <p>Enter any city, town, or small village to view details, active disaster maps, and rain radar.</p>
+                    <button id="use-location-btn" class="control-btn" style="margin-top: 15px; padding: 8px 16px;">
+                        Use Current Location
+                    </button>
+                </div>
+            </aside>
+
+            <!-- Column 2: Live Map & Monsoon Radar (Center Panel) -->
+            <section class="main-map-panel">
+                <div class="map-container-card">
+                    <div class="card-title-bar">
+                        <h3>Live Animated Weather Radar</h3>
+                        
+                        <div class="map-actions-wrapper">
+                            <!-- Basemap Style Selector -->
+                            <div class="basemap-selector-wrapper">
+                                <select id="map-basemap-select" class="basemap-dropdown" aria-label="Map Base Layer">
+                                    <option value="dark">Dark Theme</option>
+                                    <option value="light">Light Theme</option>
+                                    <option value="satellite">Satellite View</option>
+                                </select>
+                            </div>
+
+                            <div class="radar-controls no-print" id="radar-control-panel" style="display: none;">
+                                <button id="radar-play-btn" class="control-btn">Play</button>
+                                <span class="radar-time" id="radar-timestamp">Loading...</span>
+                                <div class="control-options">
+                                    <label><input type="checkbox" id="clouds-toggle" checked> Clouds</label>
+                                    <label><input type="checkbox" id="radar-toggle" checked> Radar</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- Leaflet Map Element -->
+                    <div id="weather-map"></div>
+                </div>
+            </section>
+
+            <!-- Column 3: Natural Disaster Alerts (Right Panel) -->
+            <aside class="sidebar-panel">
+                <div class="panel-section flex-column">
+                    <h3 class="subsection-title flex-between">
+                        Disaster Alert Center
+                        <span class="live-blink">Live Feed</span>
+                    </h3>
+                    <div class="alerts-container" id="disaster-alerts-list">
+                        <!-- Live feeds loaded from GDACS proxy -->
+                        <div class="alert-placeholder">Loading live disaster feeds...</div>
+                    </div>
+                </div>
+            </aside>
+
+        </div>
+    </div>
+
+    <!-- Leaflet JS Library -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Main Frontend Logic -->
+    <script src="app.js"></script>
+</body>
+</html>
